@@ -32,8 +32,43 @@ footer{display:flex;align-items:center;gap:15px;padding:20px 3px;color:#8b958e;f
 body,body *{color:#000!important}
 body *::placeholder{color:#000!important;opacity:.6}
 
+/* 主操作ボタンは白文字にし、印刷ボタンを色で見分けやすくします。 */
+.button,.button *{color:#fff!important}
+.button.primary,.button.secondary{background:#256a4b;border-color:#256a4b}
+.button.secondary:hover{background:#1c583e}
+.button.print-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#b45d25;border-color:#b45d25;box-shadow:0 4px 9px rgba(180,93,37,.2)}
+.button.print-button:hover{background:#93491b}
+.button.print-button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.results-actions-right{display:flex;align-items:center;gap:8px}
+
+@media(max-width:640px){.results-actions .button{padding-inline:10px;font-size:10px}.results-actions-right{gap:6px}}
+@media(max-width:360px){.results-actions{flex-wrap:wrap}.results-actions-right{width:100%;justify-content:flex-end}}
+
+@page{size:A4 portrait;margin:12mm}
+@media print{
+  html,body{background:#fff!important;width:100%;margin:0!important;padding:0!important}
+  body,body *{color:#000!important;box-shadow:none!important;text-shadow:none!important}
+  .topbar,.intro,.steps,footer,.actions,.result-note{display:none!important}
+  .app-shell,main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .panel{display:none!important}
+  #panel-results{display:block!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;background:#fff!important}
+  #panel-results .panel-heading{margin-bottom:6mm}
+  #panel-results .panel-copy{margin:0 0 5mm!important}
+  .result-summary{gap:3mm;margin-bottom:5mm}
+  .metric{padding:3mm;border:1px solid #888!important;border-radius:2mm;background:#fff!important}
+  .metric-label,.bar-title span,.bar-meta{color:#000!important}
+  .result-bars{gap:3mm}
+  .bar-card{break-inside:avoid;page-break-inside:avoid;border:1px solid #666!important;border-radius:2mm;padding:3mm!important;background:#fff!important}
+  .bar-track{height:6mm;margin:3mm 0 2mm!important;border:1px solid #555;border-radius:1mm;background:#fff!important}
+  .bar-segment,.bar-segment:nth-child(even){background:#d9d9d9!important;border-right:1px solid #555!important}
+  .bar-leftover{background:#fff!important}
+  .bar-meta{display:flex!important;flex-direction:column!important;gap:1mm!important}
+  .bar-remainder{text-align:right!important}
+  .warning{border:1px solid #555!important;background:#fff!important}
+}
+
 </style>
-  
+  <script src="app.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -73,14 +108,14 @@ body *::placeholder{color:#000!important;opacity:.6}
           <label class="field"><span>材料プラス <small>mm</small></span><input id="materialPlus" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0"></label>
           <label class="field"><span>ノコ刃 <small>mm</small></span><input id="kerf" type="number" min="0" step="0.1" inputmode="decimal" placeholder="5"></label>
         </div>
-        <div class="note"><span class="note-icon">i</span><p>材料プラスは長尺材1本あたりの長さに加算して切断可能寸法を計算します。保存機能はブラウザーのローカルファイル制限により利用できない場合があります。画面上の保存状態をご確認ください。</p></div>
+        <div class="note"><span class="note-icon">i</span><p>材料プラスは長尺材1本あたりの長さに加算して切断可能寸法を計算します。入力内容はこのブラウザに保存されます。ファイルから直接開く場合、ブラウザの設定によっては保存されないことがあります。</p></div>
         <div class="actions"><button class="button primary" data-next="stock">長尺材を入力 <span>→</span></button></div>
       </section>
 
       <section class="panel" id="panel-stock" aria-labelledby="heading-stock" hidden>
         <div class="panel-heading"><div><p class="eyebrow">STEP 02</p><h2 id="heading-stock">長尺材を登録</h2></div><span class="section-icon">▰</span></div>
         <p class="panel-copy">使える材料の長さと本数を入力します。</p>
-        <div class="list-heading"><span>材料名</span><span>長さ <small>mm</small></span><span>本数</span><span></span></div>
+        <div class="list-heading"><span>材料サイズ</span><span>長さ <small>mm</small></span><span>本数</span><span></span></div>
         <div id="stockRows" class="entry-list"></div>
         <button class="add-row" id="addStock"><span>＋</span> 長尺材を追加</button>
         <div class="actions split"><button class="button secondary" data-prev="settings">戻る</button><button class="button primary" data-next="parts">取合材を入力 <span>→</span></button></div>
@@ -101,14 +136,14 @@ body *::placeholder{color:#000!important;opacity:.6}
         <div id="resultSummary" class="result-summary"></div>
         <div id="resultBars" class="result-bars"></div>
         <div id="unplaced" class="warning" hidden></div>
-        <div class="note result-note"><span class="note-icon">i</span><p>現在の試算は、材料プラスを加算した有効長さに対して、長い部材から順に割り当てる方式です。</p></div>
-        <div class="actions split"><button class="button secondary" data-prev="parts">入力を修正</button><button class="button primary" data-next="settings">最初に戻る <span>↺</span></button></div>
+        <div class="note result-note"><span class="note-icon">i</span><p>現在の試算は、材料プラスを加算した有効長さに対して、長い部材から順に割り当てる方式です。見本のAccess版と照合後、計算規則を調整できます。</p></div>
+        <div class="actions split results-actions"><button class="button secondary" data-prev="parts">入力を修正</button><div class="results-actions-right"><button class="button print-button" id="printResults" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a2 2 0 0 1-2-2v-4a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v4a2 2 0 0 1-2 2h-3M7 14h10v7H7zM18 12h.01"/></svg>印刷</button><button class="button primary" data-next="settings">最初に戻る <span>↺</span></button></div></div>
       </section>
 
       <footer><span>尺取り</span><span>ブラウザ内に自動保存</span><button id="resetData" type="button">入力をリセット</button></footer>
     </main>
   </div>
-<script>
+  <script>
 (() => {
   const STORAGE_KEY = 'syakutori-plan-v1';
   const STEPS = ['settings', 'stock', 'parts', 'results'];
@@ -184,7 +219,7 @@ body *::placeholder{color:#000!important;opacity:.6}
       if (!isStock) {
         nameInput = makeInput({ value: row.name, placeholder: '例：部材 A', label: `取合材 ${index + 1} 名称` });
       } else {
-        nameInput = makeInput({ value: row.name, placeholder: '材料名', label: `長尺材 ${index + 1} 名称` });
+        nameInput = makeInput({ value: row.name, placeholder: '材料サイズ', label: `長尺材 ${index + 1} 名称` });
       }
       const remove = document.createElement('button');
       remove.type = 'button';
@@ -443,6 +478,7 @@ body *::placeholder{color:#000!important;opacity:.6}
   });
   $$('.step').forEach(button => button.addEventListener('click', () => showStep(button.dataset.step)));
   $$('[data-prev]').forEach(button => button.addEventListener('click', () => showStep(button.dataset.prev)));
+  $('#printResults').addEventListener('click', () => window.print());
   $$('[data-next]').forEach(button => button.addEventListener('click', () => {
     const destination = button.dataset.next;
     if (destination === 'results' && !validateBeforeResults()) return;
@@ -464,6 +500,7 @@ body *::placeholder{color:#000!important;opacity:.6}
 
 })();
 
-</script>
+  </script>
 </body>
 </html>
+
